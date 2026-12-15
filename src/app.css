@@ -1,0 +1,67 @@
+/* プロトタイプのCSS（prototype.css）に足した分だけをここに書く */
+
+/* ---- 出発・到着のバス停候補 ---- */
+.suggest-list {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  margin-top: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(36, 51, 49, 0.12);
+  max-height: 300px;
+  overflow-y: auto;
+}
+.suggest-list.open { display: block; }
+.suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 16px;
+  color: var(--text-main);
+  cursor: pointer;
+  border-bottom: 1px solid #F0F3F2;
+}
+.suggest-item:last-child { border-bottom: none; }
+.suggest-item:hover { background: var(--bg-tint); }
+.suggest-item .bi { color: var(--primary); }
+
+/* ---- 読み込み中・エラーの表示 ---- */
+.state-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 36px 16px;
+  font-size: 16px;
+  color: var(--text-sub);
+  text-align: center;
+  line-height: 1.6;
+}
+.state-box.error { color: var(--badge-bad-text); }
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid var(--border-soft);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- 地図（Leaflet） ---- */
+.leaflet-map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #DCE6E2;
+}
+/* 刺激を抑えるため、地図の色を少し落ち着かせる */
+.leaflet-map .leaflet-tile-pane { filter: saturate(0.55) brightness(1.03); }
+.map-mock { cursor: auto; }
+.leaflet-tooltip { font-size: 13px; }

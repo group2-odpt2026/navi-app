@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>着いたとき、まだ元気 - 負担の少ないルート案内</title>
+</head>
+
+<body class="theme-c">
+  <div class="app-shell">
+    <div id="toast" class="toast">
+      <i class="bi bi-check-circle-fill picto"></i>
+      <span id="toast-text">案内を開始しました</span>
+    </div>
+
+    <!-- ================= 画面1：検索画面（C案） ================= -->
+    <section id="screen-search" class="screen active">
+      <div class="hero-area">
+        <div class="tagline">着いたとき、まだ元気</div>
+        <h1 class="page-title">どこへ行きますか？</h1>
+      </div>
+
+      <div class="card-box">
+        <div class="od-group">
+          <button type="button" id="btn-swap" class="swap-btn" aria-label="出発と到着を入れ替え">
+            <span id="swap-symbol">⇅</span>
+          </button>
+          <div class="input-row">
+            <span class="route-dot dot-origin"></span>
+            <i class="bi bi-record-circle-fill picto input-picto origin-color"></i>
+            <span class="input-label">出発</span>
+            <input id="input-origin" class="input-field" type="text" autocomplete="off" placeholder="バス停の名前・現在地" />
+            <div id="suggest-origin" class="suggest-list" role="listbox"></div>
+          </div>
+          <div class="input-row">
+            <span class="route-dot dot-dest"></span>
+            <i class="bi bi-geo-alt-fill picto input-picto dest-color"></i>
+            <span class="input-label">到着</span>
+            <input id="input-dest" class="input-field" type="text" autocomplete="off" placeholder="バス停の名前" />
+            <div id="suggest-dest" class="suggest-list" role="listbox"></div>
+          </div>
+        </div>
+        <div id="row-time" class="input-row clickable">
+          <span class="dot-spacer"></span>
+          <i class="bi bi-clock picto input-picto time-color"></i>
+          <span class="input-label">時刻</span>
+          <input id="input-time" class="input-field" type="text" value="今すぐ出発" readonly style="cursor:pointer;" />
+          <span class="input-chevron">›</span>
+        </div>
+      </div>
+
+      <div class="section-area">
+        <div class="section-title">今日、気になること</div>
+        <div class="section-desc">選んだものが少ない順に並べます。選ばなくても探せます。</div>
+
+        <div class="check-cards-wrap">
+          <div id="card-sickness" class="check-card" data-pref="sickness">
+            <div class="checkbox-ui">✓</div>
+            <div id="search-picto-sickness" class="picto pref-picto-box"></div>
+            <div>
+              <div class="check-text-title">酔いたくない</div>
+              <div class="check-text-sub">カーブや揺れの少ない車両・バスを選ぶ</div>
+            </div>
+          </div>
+
+          <div id="card-crowding" class="check-card" data-pref="crowding">
+            <div class="checkbox-ui">✓</div>
+            <div id="search-picto-crowding" class="picto pref-picto-box"></div>
+            <div>
+              <div class="check-text-title">混雑を避けたい</div>
+              <div class="check-text-sub">混雑の少ない路線や乗り換えを選ぶ</div>
+            </div>
+          </div>
+
+          <div id="card-slope" class="check-card" data-pref="slope">
+            <div class="checkbox-ui">✓</div>
+            <div id="search-picto-slope" class="picto pref-picto-box"></div>
+            <div>
+              <div class="check-text-title">坂を避けたい</div>
+              <div class="check-text-sub">上り坂や階段の少ない道を選ぶ</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="c-inline-cta-wrap">
+          <button id="btn-search" class="primary-btn">
+            <i class="bi bi-search picto"></i>
+            <span>ルートを探す</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 画面2：ルート選択画面（B案） ================= -->
+    <section id="screen-results" class="screen">
+      <div class="header">
+        <div class="header-top-row">
+          <button id="btn-back-search" class="back-btn" aria-label="戻る">‹</button>
+          <div style="min-width: 0;">
+            <div id="results-title"
+              style="font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            </div>
+            <div id="results-subtitle" style="font-size: 14px; color: var(--text-sub);"></div>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <span class="filter-label">並び順：</span>
+          <div class="filter-pills-group">
+            <button id="pill-sickness" class="filter-pill" data-pref="sickness">酔いたくない</button>
+            <button id="pill-crowding" class="filter-pill" data-pref="crowding">混雑を避けたい</button>
+            <button id="pill-slope" class="filter-pill" data-pref="slope">坂を避けたい</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="route-list" class="route-list"></div>
+
+      <div id="results-footnote" class="footnote"></div>
+    </section>
+
+    <!-- ================= 画面3：案内画面（C案） ================= -->
+    <section id="screen-detail" class="screen">
+      <div id="map-viewport" class="map-mock">
+        <div id="map" class="leaflet-map"></div>
+
+        <div class="map-controls">
+          <button id="btn-back-results" class="back-btn" aria-label="一覧へ戻る">‹</button>
+          <div class="map-control-group">
+            <button id="btn-map-center" class="map-toggle-chip">
+              <i class="bi bi-crosshair picto"></i>
+              <span>中心に戻す</span>
+            </button>
+            <button id="btn-sheet-toggle" class="map-toggle-chip">地図を広く見る</button>
+          </div>
+        </div>
+
+        <div class="map-zoom-stack">
+          <button type="button" id="btn-zoom-in" class="map-zoom-btn" aria-label="拡大">＋</button>
+          <button type="button" id="btn-zoom-out" class="map-zoom-btn" aria-label="縮小">−</button>
+        </div>
+      </div>
+
+      <div id="detail-sheet" class="detail-sheet">
+        <div id="sheet-handle-area" class="sheet-handle-area" title="上下にスワイプまたはタップして開閉">
+          <div class="sheet-handle"></div>
+        </div>
+        <div id="detail-content" class="detail-body"></div>
+      </div>
+    </section>
+
+    <div id="cta-bar-detail" class="fixed-bottom-bar detail-bar">
+      <button id="btn-start" class="primary-btn">
+        <i class="bi bi-compass-fill picto"></i>
+        <span>このルートで出発</span>
+      </button>
+    </div>
+
+    <!-- ================= 時刻ダイヤルピッカー ================= -->
+    <div id="time-picker-backdrop" class="modal-backdrop"></div>
+    <div id="time-picker-sheet" class="time-picker-sheet" role="dialog" aria-modal="true" aria-label="出発時刻の設定">
+      <div class="picker-header">
+        <span class="picker-title">
+          <i class="bi bi-clock-history picto"></i>
+          <span>出発時刻を設定</span>
+        </span>
+        <button type="button" id="btn-time-now" class="picker-now-btn">今すぐ出発に戻す</button>
+      </div>
+
+      <div class="wheel-container">
+        <div class="wheel-highlight"></div>
+        <div class="wheel-fade"></div>
+        <div id="wheel-day" class="wheel-col day-col"></div>
+        <div id="wheel-hour" class="wheel-col num-col"></div>
+        <span class="wheel-colon">:</span>
+        <div id="wheel-minute" class="wheel-col num-col"></div>
+      </div>
+
+      <button type="button" id="btn-time-ok" class="primary-btn">この時刻で決定</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>
