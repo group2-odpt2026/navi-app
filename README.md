@@ -80,3 +80,13 @@ npm run dev
 - この画面は `npm run build` で `dist/` に静的なファイルができるだけなので、Vercelの無料版に載せられます
 - OTPはVercelでは動かないので、別のサーバーで動かします。その住所を Vercel の環境変数 `VITE_OTP_GRAPHQL_URL` に入れます（`.env.example` を参照）
 - 地図の画像は OpenStreetMap の公開サーバーから読んでいます。発表やデモ程度ならよいですが、多くの人に公開するときは地図の配信元を見直します
+
+---
+
+## 3要素統合版（酔い・坂・混雑＋気象庁リアルタイム天気）
+
+- 酔い: SicknessCostCalculator (カーブ・信号・停留所密度)
+- 坂: SlopeCostCalculator (DEM勾配倍率・登坂回数)
+- 混雑: CrowdingCostCalculator (時間帯・運行間隔・周辺施設・気象庁リアルタイム天気)
+
+※ OSM / GTFS / DEM / graph.obj などの大容量データは BOX から取得し otp-sickness-data/ に配置してください。
