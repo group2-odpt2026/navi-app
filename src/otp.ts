@@ -42,6 +42,7 @@ export interface OtpItinerary {
   walkTime: number;
   waitingTime: number;
   numberOfTransfers: number;
+  elevationGained?: number | null;
   legs: OtpLeg[];
 }
 
@@ -92,6 +93,7 @@ const PLAN_QUERY = /* GraphQL */ `
         walkTime
         waitingTime
         numberOfTransfers
+        elevationGained
         legs {
           mode
           transitLeg

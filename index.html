@@ -6,6 +6,16 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>着いたとき、まだ元気 - 負担の少ないルート案内</title>
+  <link rel="stylesheet" href="/src/app.css" />
+  <style>
+    /* リロード直後のFOUC（未スタイル表示）完全防止 */
+    body { margin: 0; background: #F8FAFC; }
+    .screen:not(.active), .toast:not(.show), .time-picker-sheet:not(.open), .fixed-bottom-bar:not(.visible) {
+      display: none !important;
+    }
+    .picto-slot { min-height: 27px; display: flex; align-items: center; justify-content: center; }
+    [hidden] { display: none !important; }
+  </style>
 </head>
 
 <body class="theme-c">
@@ -94,7 +104,7 @@
     </section>
 
     <!-- ================= 画面2：ルート選択画面（B案） ================= -->
-    <section id="screen-results" class="screen">
+    <section id="screen-results" class="screen" hidden>
       <div class="header">
         <div class="header-top-row">
           <button id="btn-back-search" class="back-btn" aria-label="戻る">‹</button>
@@ -118,11 +128,16 @@
 
       <div id="route-list" class="route-list"></div>
 
-      <div id="results-footnote" class="footnote"></div>
+      <div id="results-footnote" class="footnote" hidden></div>
+      <footer id="results-credits" class="data-credits" aria-label="データ出典・クレジット" hidden>
+        <div>地図データ：&copy; OpenStreetMap contributors</div>
+        <div>公共交通データ：横浜市交通局 オープンデータをもとに作成（事業者が公式に保証するものではありません）</div>
+        <div>標高データ：国土地理院 基盤地図情報（数値標高モデル）</div>
+      </footer>
     </section>
 
     <!-- ================= 画面3：案内画面（C案） ================= -->
-    <section id="screen-detail" class="screen">
+    <section id="screen-detail" class="screen" hidden>
       <div id="map-viewport" class="map-mock">
         <div id="map" class="leaflet-map"></div>
 

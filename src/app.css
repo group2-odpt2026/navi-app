@@ -65,3 +65,422 @@
 .leaflet-map .leaflet-tile-pane { filter: saturate(0.55) brightness(1.03); }
 .map-mock { cursor: auto; }
 .leaflet-tooltip { font-size: 13px; }
+
+/* ---- バッジ横並び（いちばんラク＋最短） ---- */
+.card-badges {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---- 徒歩のみルートの非適用メトリクス（揺れ・混雑なし） ---- */
+.v-metric-box.level-none {
+  background: #F4F6F5;
+  border-color: #E2E7E5;
+  color: #8A9894;
+}
+.v-metric-none-dash {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 23px;
+  color: #9AA7A3;
+}
+
+/* ---- 詳細画面：バスアイコン／区間タップで地図ハイライト ---- */
+.c-step-row[data-leg-index] {
+  cursor: pointer;
+  border-radius: 12px;
+  padding: 4px 6px;
+  margin-left: -6px;
+  margin-right: -6px;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.c-step-row[data-leg-index]:hover {
+  background: rgba(43, 112, 105, 0.06);
+}
+.c-step-row.is-highlighted {
+  background: rgba(16, 185, 129, 0.12);
+  box-shadow: inset 0 0 0 1.5px #10B981;
+}
+.c-step-row.is-highlighted .c-node-circle {
+  background: #10B981 !important;
+  color: #FFFFFF !important;
+}
+
+/* ---- ルート一覧カード：左上の発着時刻＋運賃横の所要時間 ---- */
+.time-range-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: -0.01em;
+}
+.fare-duration-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---- ルート一覧カードの縦幅コンパクト化 ---- */
+#route-list {
+  gap: 6px;
+}
+#route-list .route-card {
+  padding: 3px 16px 6px 16px;
+  gap: 3px;
+}
+
+/* ---- 「いちばんラク」「最短」バッジチップの縮小＆縦幅統一 ---- */
+#route-list .card-left-head {
+  gap: 5px;
+  align-items: center;
+}
+#route-list .card-left-head .badge,
+#route-list .card-left-head .badge-fastest,
+#route-list .card-left-head .badge-best,
+#route-list .card-left-head [class*="badge"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  height: 20px !important;
+  box-sizing: border-box !important;
+  font-size: 10px !important;
+  padding: 0 6px !important;
+  line-height: 1 !important;
+  border-radius: 6px !important;
+}
+#route-list .card-left-head [class*="badge"] i,
+#route-list .card-left-head [class*="badge"] .picto,
+#route-list .card-left-head [class*="badge"] svg {
+  font-size: 10px !important;
+  width: 10px !important;
+  height: 10px !important;
+  line-height: 1 !important;
+}
+#route-list .card-top-row {
+  margin-bottom: 0;
+}
+#route-list .time-range-main {
+  font-size: 17px;
+}
+#route-list .modes-row {
+  margin: 0;
+  line-height: 1;
+}
+#route-list .mode-seq {
+  gap: 2px;
+  line-height: 1;
+}
+#route-list .mode-seq-icon {
+  font-size: 16px;
+}
+#route-list .mode-seq-arrow {
+  font-size: 13px;
+}
+#route-list .fare-diff-row {
+  margin: 0;
+  align-items: baseline;
+}
+#route-list .fare-duration-group .fare-text,
+#route-list .fare-diff-row .diff-text {
+  font-size: 12px;
+  line-height: 1.35;
+}
+#route-list .fare-duration-group .fare-text {
+  font-weight: 600;
+}
+#route-list .visual-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 78px));
+  justify-content: start;
+  gap: 8px;
+  margin: 1px 0;
+}
+#route-list .v-metric-box {
+  aspect-ratio: auto;
+  width: 100%;
+  padding: 2.5px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 8px;
+}
+#route-list .v-metric-graphic {
+  height: 16px;
+}
+
+/* ---- ルートカード右端中央の遷移シェブロン ---- */
+#route-list .route-card {
+  position: relative;
+  padding-right: 36px;
+}
+#route-list .card-chevron {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-sub);
+  opacity: 0.65;
+  font-size: 16px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+#route-list .v-metric-header {
+  font-size: 9.5px;
+  line-height: 1.15;
+}
+#route-list .v-metric-graphic {
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#route-list .v-metric-graphic svg {
+  transform: scale(0.84);
+  transform-origin: center;
+}
+#route-list .v-metric-none-dash {
+  font-size: 16px;
+  line-height: 20px;
+}
+#route-list .v-metric-label {
+  font-size: 10.5px;
+  line-height: 1.15;
+}
+#route-list .reason-line {
+  font-size: 12px;
+  line-height: 1.35;
+  margin-top: 0;
+}
+
+/* ---- ルート一覧最下部の注記を左揃え ---- */
+#results-footnote {
+  text-align: left;
+}
+#route-list .mode-seq {
+  gap: 8px;
+}
+
+/* ---- 検索画面のプレースホルダー文字を2回り小さく ---- */
+input[type="text"]::placeholder,
+input:not([type])::placeholder {
+  font-size: 12px !important;
+  letter-spacing: -0.01em;
+}
+
+/* ---- ルート詳細画面の文字サイズ（中間バランス調整） ---- */
+#route-list .time-range-main {
+  font-size: 16.5px;
+  line-height: 1.2;
+}
+
+#detail-view,
+#detail-sheet {
+  font-size: 12.5px !important;
+  line-height: 1.35 !important;
+}
+#detail-sheet .sheet-header,
+#detail-sheet .detail-header,
+#detail-sheet h1,
+#detail-sheet h2,
+#detail-sheet h3 {
+  font-size: 14px !important;
+  line-height: 1.3 !important;
+}
+#detail-sheet .detail-time,
+#detail-sheet .detail-duration,
+#detail-sheet .c-stop-name,
+#detail-sheet .c-step-title {
+  font-size: 12.5px !important;
+  line-height: 1.3 !important;
+}
+#detail-sheet .c-step-sub,
+#detail-sheet .c-step-badge,
+#detail-sheet .detail-sub,
+#detail-sheet .detail-meta {
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+}
+#detail-sheet .v-metric-header {
+  font-size: 9.5px !important;
+  line-height: 1.2 !important;
+}
+#detail-sheet .v-metric-label {
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
+}
+#detail-sheet .c-step-row {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+}
+
+/* ---- ルート一覧カードの青い三角矢印 ＆ 文字サイズ序列 ---- */
+#route-list .time-range-main {
+  font-size: 19px !important;
+  font-weight: 700;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+#route-list .time-range-main > span {
+  display: inline-flex;
+  align-items: center;
+}
+#route-list .time-arrow {
+  display: inline-block !important;
+  width: 0 !important;
+  height: 0 !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  color: transparent !important;
+  overflow: hidden !important;
+  border-top: 4.5px solid transparent !important;
+  border-bottom: 4.5px solid transparent !important;
+  border-left: 7px solid #2563EB !important;
+  margin: 0 6px !important;
+  vertical-align: middle !important;
+  transform: translateY(-0.5px) !important;
+}
+
+/* 中間サイズ群（時刻より小さく、3要素ピクトグラムより大きい） */
+#route-list .duration-fare-row,
+#route-list .duration-main,
+#route-list .fare-main,
+#route-list .diff-main {
+  font-size: 12.5px !important;
+  line-height: 1.25 !important;
+}
+#route-list .reason-line {
+  font-size: 11.5px !important;
+  line-height: 1.3 !important;
+}
+#route-list .card-left-head [class*="badge"] {
+  font-size: 10.5px !important;
+}
+
+/* 最小サイズ群（3要素ピクトグラムの文字） */
+#route-list .v-metric-header {
+  font-size: 9px !important;
+  line-height: 1.15 !important;
+}
+#route-list .v-metric-label {
+  font-size: 10px !important;
+  line-height: 1.15 !important;
+}
+
+/* ---- データ出典・クレジット表記 ---- */
+.list-note,
+#list-note,
+.disclaimer-note {
+  margin-bottom: 4px !important;
+  padding-bottom: 0 !important;
+}
+.data-credits {
+  margin: 6px 4px 16px 4px;
+  padding: 6px 8px 0 8px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: #64748B;
+  border-top: 1px solid #E2E8F0;
+}
+
+/* 徒歩・バスピクトグラム列の間隔をコンパクトに詰める */
+#route-list .mode-seq {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px !important;
+}
+#route-list .mode-seq > span,
+#route-list .mode-seq .mode-seq-icon {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* ---- ルート一覧カードの左側番号と縦仕切り線 ---- */
+#route-list .route-card {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch !important;
+  padding-left: 0 !important;
+}
+#route-list .route-index-col {
+  flex: 0 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #475569;
+  border-right: 1px solid #E2E8F0;
+  margin-right: 10px;
+  user-select: none;
+}
+#route-list .route-card-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ---- 検索画面の3要素チェックカードをひと回り小さい正方形に統一 ---- */
+#screen-search .check-cards-wrap {
+  max-width: 310px;
+  margin-left: auto;
+  margin-right: auto;
+  gap: 8px !important;
+}
+#screen-search .check-card {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px !important;
+  gap: 3px !important;
+  text-align: center;
+}
+#screen-search .check-card .pref-picto-box {
+  transform: scale(0.88);
+  transform-origin: center;
+}
+#screen-search .check-card .check-text-title {
+  font-size: 10.5px !important;
+  font-weight: 700;
+  line-height: 1.2 !important;
+  letter-spacing: -0.02em;
+}
+#screen-search .check-card .check-text-sub {
+  font-size: 8.5px !important;
+  line-height: 1.15 !important;
+}
+
+/* ---- ルート一覧画面上部の「並び順」フィルタの文字サイズを小さく調整 ---- */
+#screen-results .filter-bar,
+#screen-results .filter-row,
+#screen-results .filter-label {
+  font-size: 11px !important;
+}
+#screen-results .filter-pill {
+  font-size: 11px !important;
+  padding: 4px 8px !important;
+  line-height: 1.2 !important;
+}
+
+/* ---- ルート詳細画面のステップ文字サイズをひと回り小さく調整 ---- */
+#detail-sheet .step-title {
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+}
+#detail-sheet .step-sub {
+  font-size: 11.5px !important;
+  line-height: 1.35 !important;
+}
+#detail-sheet .step-sub .time-arrow {
+  font-size: 10px !important;
+  margin: 0 3px !important;
+}
