@@ -17,12 +17,15 @@ import { initSheetGesture, onSheetChange, setSheetState, toggleSheet } from './s
 import { departure, initTimePicker, timeLabel } from './timepicker';
 import * as mapView from './map';
 import { GEOCODE_CREDIT, searchPlaces } from './geocode';
+import * as tracking from './tracking';
 
 // ---------------------------------------------------------------- 状態
 
 const prefs: Record<BurdenKey, boolean> = { sickness: true, crowding: false, slope: true };
 const places: { origin: Place | null; dest: Place | null } = { origin: DEFAULT_ORIGIN, dest: DEFAULT_DEST };
 let routes: RouteView[] = [];
+/** 案内画面で開いているルート（GPSの追従で使う） */
+let currentRoute: RouteView | null = null;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -373,6 +376,8 @@ async function goToResults(): Promise<void> {
 // ---------------------------------------------------------------- 案内画面（C案）
 
 function openDetail(route: RouteView): void {
+  if (currentRoute !== route) tracking.stop();
+  currentRoute = route;
   const fastest = fastestRoute();
   const icon = (t: Step['type']) =>
     t === 'walk' ? 'bi-person-walking' : t === 'wait' ? 'bi-hourglass-split' : t === 'train' ? 'bi-train-front-fill' : 'bi-bus-front-fill';
@@ -451,7 +456,8 @@ function init(): void {
   $('btn-sheet-toggle').addEventListener('click', toggleSheet);
   $('btn-zoom-in').addEventListener('click', () => mapView.zoom(1));
   $('btn-zoom-out').addEventListener('click', () => mapView.zoom(-1));
-  $('btn-start').addEventListener('click', () => toast('案内を開始しました'));
+  $('btn-start').addEventListener('click', () => tracking.toggle(currentRoute));
+  tracking.initTracking();
   window.addEventListener('resize', mapView.refreshSize);
 
   showScreen('screen-search');

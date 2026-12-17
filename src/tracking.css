@@ -1,0 +1,49 @@
+/* GPSでのルート追従（tracking.ts）の見た目 */
+.nav-banner {
+  display: none;
+  position: absolute;
+  top: calc(76px + env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  z-index: 20;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--primary);
+  color: #FFFFFF;
+  box-shadow: 0 6px 20px rgba(36, 51, 49, 0.22);
+}
+.nav-banner.show { display: flex; }
+.nav-banner-icon { font-size: 26px; flex-shrink: 0; }
+.nav-banner-texts { min-width: 0; }
+.nav-banner-title { font-size: 18px; font-weight: 700; line-height: 1.35; }
+.nav-banner-sub { font-size: 14px; line-height: 1.45; opacity: 0.92; }
+.nav-banner.kind-alight { background: #C4562B; }
+.nav-banner.kind-warn { background: #8A5A00; }
+.nav-banner.kind-done { background: #2F6FD6; }
+
+.nav-follow-btn {
+  display: none;
+  position: absolute;
+  right: 16px;
+  bottom: calc(200px + env(safe-area-inset-bottom));
+  z-index: 20;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #2F6FD6;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(36, 51, 49, 0.2);
+  cursor: pointer;
+}
+.nav-follow-btn.show { display: inline-flex; }
+
+#btn-start.nav-active { background: #5B6B68; }
+
+/* 案内中は、ズームのボタンを案内の帯の下にずらす */
+.map-mock.nav-on .map-zoom-stack { top: calc(158px + env(safe-area-inset-top)); }

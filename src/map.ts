@@ -82,3 +82,8 @@ export function zoom(delta: number): void {
 export function refreshSize(): void {
   map?.invalidateSize();
 }
+
+/** 地図そのもの（現在地の表示などで使う）。まだ作っていなければ null */
+export function leafletMap(): L.Map | null {
+  return map;
+}
