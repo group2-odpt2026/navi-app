@@ -1,0 +1,12 @@
+/* 地名検索の候補（app.css とは分けておく） */
+.suggest-item .suggest-texts { display: flex; flex-direction: column; min-width: 0; }
+.suggest-item .suggest-sub { font-size: 13px; color: var(--text-sub); }
+.suggest-item.suggest-action { color: var(--primary); font-weight: 600; }
+.suggest-item.suggest-muted { color: var(--text-sub); cursor: default; }
+.suggest-item.suggest-muted:hover { background: transparent; }
+.suggest-credit {
+  padding: 6px 14px 8px;
+  font-size: 11.5px;
+  color: var(--text-sub);
+  border-top: 1px solid #F0F3F2;
+}

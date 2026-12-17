@@ -16,6 +16,7 @@ import { toRouteViews, type RouteView, type Step } from './routes';
 import { initSheetGesture, onSheetChange, setSheetState, toggleSheet } from './sheet';
 import { departure, initTimePicker, timeLabel } from './timepicker';
 import * as mapView from './map';
+import { GEOCODE_CREDIT, searchPlaces } from './geocode';
 
 // ---------------------------------------------------------------- 状態
 
@@ -78,7 +79,23 @@ function currentPosition(): Promise<Place> {
   });
 }
 
-/** 出発・到着の入力欄に、バス停の候補を出す */
+/** 候補の一覧に並べる1行 */
+interface SuggestItem {
+  label: string;
+  sub?: string;
+  icon: string;
+  className?: string;
+  /** 押したときの動き。無いものは押せない行（「見つかりませんでした」など） */
+  pick?: () => void | Promise<void>;
+  /** 押したあとも一覧を閉じない（地名検索の結果に入れ替えるため） */
+  keepOpen?: boolean;
+}
+
+/**
+ * 出発・到着の入力欄。
+ *   入力中：現在地（出発のみ）＋ バス停の候補（OTP）＋「地名・住所で探す」
+ *   「地名・住所で探す」かEnter：地名検索（Nominatim）の結果に入れ替える
+ */
 function initPlaceInput(kind: 'origin' | 'dest'): void {
   const input = $<HTMLInputElement>(kind === 'origin' ? 'input-origin' : 'input-dest');
   const list = $(kind === 'origin' ? 'suggest-origin' : 'suggest-dest');
@@ -88,61 +105,105 @@ function initPlaceInput(kind: 'origin' | 'dest'): void {
 
   const close = () => list.classList.remove('open');
 
-  const render = (items: { label: string; sub?: string; pick: () => void | Promise<void> }[]) => {
+  const render = (items: SuggestItem[], credit?: string) => {
     list.innerHTML = '';
     items.forEach(item => {
       const div = document.createElement('div');
-      div.className = 'suggest-item';
+      div.className = 'suggest-item' + (item.className ? ' ' + item.className : '');
       div.setAttribute('role', 'option');
-      div.innerHTML = `<i class="bi ${item.sub === 'here' ? 'bi-crosshair' : 'bi-signpost-2'}"></i><span>${escapeHtml(item.label)}</span>`;
+      const sub = item.sub ? `<span class="suggest-sub">${escapeHtml(item.sub)}</span>` : '';
+      div.innerHTML = `<i class="bi ${item.icon}"></i><span class="suggest-texts"><span>${escapeHtml(item.label)}</span>${sub}</span>`;
       // mousedown にしているのは、入力欄からフォーカスが外れる前に選べるようにするため
       div.addEventListener('mousedown', async e => {
         e.preventDefault();
-        close();
+        if (!item.pick) return;
+        if (!item.keepOpen) close();
         await item.pick();
       });
       list.appendChild(div);
     });
+    if (credit) {
+      const c = document.createElement('div');
+      c.className = 'suggest-credit';
+      c.textContent = credit;
+      list.appendChild(c);
+    }
     list.classList.toggle('open', items.length > 0);
   };
 
-  const hereItem = {
+  const choose = (p: Place, label = p.label) => {
+    places[kind] = { ...p, label };
+    input.value = label;
+  };
+
+  const hereItem: SuggestItem = {
     label: '現在地',
-    sub: 'here',
+    icon: 'bi-crosshair',
     pick: async () => {
       try {
-        places[kind] = await currentPosition();
-        input.value = '現在地';
+        choose(await currentPosition());
       } catch (err) {
         toast((err as Error).message);
       }
     },
   };
 
+  /** 地名検索（Nominatim）。ボタンかEnterのときだけ呼ぶ */
+  const geocode = async () => {
+    const text = input.value.trim();
+    if (!text) return;
+    const my = ++seq;
+    render([{ label: `「${text}」を探しています…`, icon: 'bi-hourglass-split', className: 'suggest-muted' }]);
+    try {
+      const found = await searchPlaces(text);
+      if (my !== seq) return;
+      if (!found.length) {
+        render([{ label: '地名・住所では見つかりませんでした', icon: 'bi-question-circle', className: 'suggest-muted' }], GEOCODE_CREDIT);
+        return;
+      }
+      render(
+        found.map(p => ({ label: p.label, sub: p.area, icon: 'bi-geo-alt', pick: () => choose(p) })),
+        GEOCODE_CREDIT,
+      );
+    } catch {
+      if (my === seq) render([{ label: '地名検索につながりませんでした', icon: 'bi-exclamation-circle', className: 'suggest-muted' }]);
+    }
+  };
+
+  const geocodeItem = (text: string): SuggestItem => ({
+    label: `「${text}」を地名・住所で探す`,
+    icon: 'bi-search',
+    className: 'suggest-action',
+    keepOpen: true,
+    pick: geocode,
+  });
+
   const update = async () => {
     const text = input.value.trim();
     const my = ++seq;
-    if (!text) return render(kind === 'origin' ? [hereItem] : []);
+    const head = kind === 'origin' ? [hereItem] : [];
+    if (!text) return render(head);
+    let stops: SuggestItem[] = [];
     try {
-      const stops = await searchStops(text);
-      if (my !== seq) return; // 打っている途中の古い結果は捨てる
-      const items = stops.map(p => ({
-        label: p.label,
-        pick: () => {
-          places[kind] = p;
-          input.value = p.label;
-        },
-      }));
-      render(kind === 'origin' ? [hereItem, ...items] : items);
+      stops = (await searchStops(text)).map(p => ({ label: p.label, sub: 'バス停', icon: 'bi-signpost-2', pick: () => choose(p) }));
     } catch {
-      render(kind === 'origin' ? [hereItem] : []);
+      // OTPにつながらなくても、地名検索はできるようにしておく
     }
+    if (my !== seq) return; // 打っている途中の古い結果は捨てる
+    render([...head, geocodeItem(text), ...stops]);
   };
 
   input.addEventListener('input', () => {
     places[kind] = null; // 打ち直したら、候補から選び直すまで未確定
     clearTimeout(timer);
     timer = window.setTimeout(update, 250);
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      clearTimeout(timer);
+      geocode();
+    }
   });
   input.addEventListener('focus', () => {
     input.select();
@@ -151,15 +212,21 @@ function initPlaceInput(kind: 'origin' | 'dest'): void {
   input.addEventListener('blur', () => setTimeout(close, 150));
 }
 
-/** 候補から選ばずに検索したときは、名前でいちばん近いバス停を使う */
+/**
+ * 候補から選ばずに検索したときの決め方：
+ *   1. 名前がぴったり同じバス停 → 2. 地名・住所の1件目 → 3. バス停の1件目
+ */
 async function resolvePlace(kind: 'origin' | 'dest'): Promise<Place> {
   const known = places[kind];
   if (known) return known;
   const input = $<HTMLInputElement>(kind === 'origin' ? 'input-origin' : 'input-dest');
   const text = input.value.trim();
   if (text === '現在地') return currentPosition();
-  const found = (await searchStops(text))[0];
-  if (!found) throw new OtpError(`「${text}」というバス停が見つかりませんでした。`);
+  const stops = await searchStops(text).catch(() => [] as Place[]);
+  let found: Place | undefined = stops.find(s => s.label === text);
+  if (!found) found = (await searchPlaces(text).catch(() => []))[0];
+  if (!found) found = stops[0];
+  if (!found) throw new OtpError(`「${text}」が見つかりませんでした。候補から選んでください。`);
   places[kind] = found;
   input.value = found.label;
   return found;
