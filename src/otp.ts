@@ -42,7 +42,10 @@ export interface OtpItinerary {
   walkTime: number;
   waitingTime: number;
   numberOfTransfers: number;
-  elevationGained?: number | null;
+  elevationGained?: number;
+  crowdingScore?: number | null;
+  sicknessScore?: number | null;
+  slopeScore?: number | null;
   legs: OtpLeg[];
 }
 
@@ -82,8 +85,28 @@ async function gql<T>(query: string, variables: Record<string, unknown>): Promis
 }
 
 const PLAN_QUERY = /* GraphQL */ `
-  query Plan($from: InputCoordinates!, $to: InputCoordinates!, $date: String, $time: String, $n: Int) {
-    plan(from: $from, to: $to, date: $date, time: $time, numItineraries: $n) {
+  query Plan(
+    $from: InputCoordinates!,
+    $to: InputCoordinates!,
+    $date: String,
+    $time: String,
+    $n: Int,
+    $sicknessWeight: Float,
+    $crowdingWeight: Float,
+    $slopeWeight: Float,
+    $walkSpeed: Float
+  ) {
+    plan(
+      from: $from,
+      to: $to,
+      date: $date,
+      time: $time,
+      numItineraries: $n,
+      sicknessWeight: $sicknessWeight,
+      crowdingWeight: $crowdingWeight,
+      slopeWeight: $slopeWeight,
+      walkSpeed: $walkSpeed
+    ) {
       itineraries {
         startTime
         endTime
@@ -94,6 +117,9 @@ const PLAN_QUERY = /* GraphQL */ `
         waitingTime
         numberOfTransfers
         elevationGained
+        crowdingScore
+        sicknessScore
+        slopeScore
         legs {
           mode
           transitLeg
@@ -119,15 +145,17 @@ const PLAN_QUERY = /* GraphQL */ `
 
 /** ルートを探す */
 export async function plan(p: PlanParams): Promise<OtpItinerary[]> {
-  // TODO（ステップ2）：OTPに負担の重みを受け取る引数ができたら、ここで p.weights を渡す。
-  //   例）plan(..., sicknessWeight: $sickness, crowdingWeight: $crowding, slopeWeight: $slope)
-  //   今のOTPは、起動時に -Dsickness.dir を付けると、すべての検索に酔いのコストが入る。
+  const weights = p.weights ?? ({} as Partial<Weights>);
   const data = await gql<{ plan: { itineraries: OtpItinerary[] } | null }>(PLAN_QUERY, {
     from: { lat: p.from.lat, lon: p.from.lon, address: p.from.label },
     to: { lat: p.to.lat, lon: p.to.lon, address: p.to.label },
     date: p.date,
     time: p.time,
     n: NUM_ITINERARIES,
+    sicknessWeight: weights.sickness ?? 0,
+    crowdingWeight: weights.crowding ?? 0,
+    slopeWeight: weights.slope ?? 0,
+    walkSpeed: 1.4,
   });
   return data.plan?.itineraries ?? [];
 }

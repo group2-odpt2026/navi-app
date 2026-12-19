@@ -8,6 +8,7 @@ export interface Burden {
   label: string;
   score: 0 | 1 | 2 | 3;
   provisional: boolean;
+  otpScore?: number | null;
 }
 
 const LABELS: Record<Exclude<Level, "none">, string> = { good: "少なめ", mid: "ふつう", bad: "多め" };
@@ -84,5 +85,11 @@ export function slopeBurden(it: OtpItinerary): Burden {
 }
 
 export function burdensOf(it: OtpItinerary): Record<BurdenKey, Burden> {
-  return { sickness: sicknessBurden(it), crowding: crowdingBurden(it), slope: slopeBurden(it) };
+  const sickness = sicknessBurden(it);
+  const crowding = crowdingBurden(it);
+  const slope = slopeBurden(it);
+  sickness.otpScore = it.sicknessScore ?? null;
+  crowding.otpScore = it.crowdingScore ?? null;
+  slope.otpScore = it.slopeScore ?? null;
+  return { sickness, crowding, slope };
 }

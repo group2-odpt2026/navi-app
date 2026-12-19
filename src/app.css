@@ -484,3 +484,92 @@ input:not([type])::placeholder {
   font-size: 10px !important;
   margin: 0 3px !important;
 }
+#route-list .v-metric-box {
+  min-width: 0 !important;
+}
+#route-list .v-metric-label {
+  white-space: nowrap !important;
+  font-size: 9.5px !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.04em !important;
+}
+#route-list .v-metric-score {
+  white-space: nowrap !important;
+}
+
+.detail-summary-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.detail-summary-main {
+  min-width: 0;
+}
+.detail-burdens {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 4px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.detail-burden-chip {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100%;
+  min-width: 52px !important;
+  padding: 5px 6px !important;
+  border-radius: 9px !important;
+  border: 1px solid transparent;
+  line-height: 1.2 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+.detail-burden-name {
+  font-size: 11px;
+  opacity: 0.85;
+}
+.detail-burden-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+.detail-burden-score {
+  font-size: 10.5px;
+  opacity: 0.9;
+}
+.detail-burden-chip.level-good {
+  background: var(--badge-good-bg, #ecfdf5);
+  color: var(--badge-good-text, #047857);
+  border-color: var(--badge-good-text, #047857);
+}
+.detail-burden-chip.level-mid {
+  background: var(--badge-mid-bg, #fffbeb);
+  color: var(--badge-mid-text, #b45309);
+  border-color: var(--badge-mid-text, #b45309);
+}
+.detail-burden-chip.level-bad {
+  background: var(--badge-bad-bg, #fef2f2);
+  color: var(--badge-bad-text, #b91c1c);
+  border-color: var(--badge-bad-text, #b91c1c);
+}
+.detail-burden-chip.level-none {
+  background: #F4F6F5;
+  color: #8A9894;
+  border-color: #E2E7E5;
+}
+.detail-burden-chip.is-weight-off {
+  opacity: 0.45;
+  filter: grayscale(0.7);
+}
+
+.detail-diff-line:empty {
+  display: none;
+}
+.detail-diff-line {
+  margin-top: 4px;
+  font-size: 13px;
+}

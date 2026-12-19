@@ -16,6 +16,7 @@ import { toRouteViews, type RouteView, type Step } from './routes';
 import { initSheetGesture, onSheetChange, setSheetState, toggleSheet } from './sheet';
 import { departure, initTimePicker, timeLabel } from './timepicker';
 import * as mapView from './map';
+import { GEOCODE_CREDIT, searchPlaces } from './geocode';
 
 // ---------------------------------------------------------------- 状態
 
@@ -81,7 +82,23 @@ function currentPosition(): Promise<Place> {
   });
 }
 
-/** 出発・到着の入力欄に、バス停の候補を出す */
+/** 候補の一覧に並べる1行 */
+interface SuggestItem {
+  label: string;
+  sub?: string;
+  icon: string;
+  className?: string;
+  /** 押したときの動き。無いものは押せない行（「見つかりませんでした」など） */
+  pick?: () => void | Promise<void>;
+  /** 押したあとも一覧を閉じない（地名検索の結果に入れ替えるため） */
+  keepOpen?: boolean;
+}
+
+/**
+ * 出発・到着の入力欄。
+ *   入力中：現在地（出発のみ）＋「地名・住所で探す」＋ バス停の候補（OTP）
+ *   「地名・住所で探す」かEnter：地名検索（Nominatim）の結果に入れ替える
+ */
 function initPlaceInput(kind: 'origin' | 'dest'): void {
   const input = $<HTMLInputElement>(kind === 'origin' ? 'input-origin' : 'input-dest');
   const list = $(kind === 'origin' ? 'suggest-origin' : 'suggest-dest');
@@ -91,61 +108,105 @@ function initPlaceInput(kind: 'origin' | 'dest'): void {
 
   const close = () => list.classList.remove('open');
 
-  const render = (items: { label: string; sub?: string; pick: () => void | Promise<void> }[]) => {
+  const render = (items: SuggestItem[], credit?: string) => {
     list.innerHTML = '';
     items.forEach(item => {
       const div = document.createElement('div');
-      div.className = 'suggest-item';
+      div.className = 'suggest-item' + (item.className ? ' ' + item.className : '');
       div.setAttribute('role', 'option');
-      div.innerHTML = `<i class="bi ${item.sub === 'here' ? 'bi-crosshair' : 'bi-signpost-2'}"></i><span>${escapeHtml(item.label)}</span>`;
+      const sub = item.sub ? `<span class="suggest-sub">${escapeHtml(item.sub)}</span>` : '';
+      div.innerHTML = `<i class="bi ${item.icon}"></i><span class="suggest-texts"><span>${escapeHtml(item.label)}</span>${sub}</span>`;
       // mousedown にしているのは、入力欄からフォーカスが外れる前に選べるようにするため
       div.addEventListener('mousedown', async e => {
         e.preventDefault();
-        close();
+        if (!item.pick) return;
+        if (!item.keepOpen) close();
         await item.pick();
       });
       list.appendChild(div);
     });
+    if (credit) {
+      const c = document.createElement('div');
+      c.className = 'suggest-credit';
+      c.textContent = credit;
+      list.appendChild(c);
+    }
     list.classList.toggle('open', items.length > 0);
   };
 
-  const hereItem = {
+  const choose = (p: Place, label = p.label) => {
+    places[kind] = { ...p, label };
+    input.value = label;
+  };
+
+  const hereItem: SuggestItem = {
     label: '現在地',
-    sub: 'here',
+    icon: 'bi-crosshair',
     pick: async () => {
       try {
-        places[kind] = await currentPosition();
-        input.value = '現在地';
+        choose(await currentPosition());
       } catch (err) {
         toast((err as Error).message);
       }
     },
   };
 
+  /** 地名検索（Nominatim）。ボタンかEnterのときだけ呼ぶ */
+  const geocode = async () => {
+    const text = input.value.trim();
+    if (!text) return;
+    const my = ++seq;
+    render([{ label: `「${text}」を探しています…`, icon: 'bi-hourglass-split', className: 'suggest-muted' }]);
+    try {
+      const found = await searchPlaces(text);
+      if (my !== seq) return;
+      if (!found.length) {
+        render([{ label: '地名・住所では見つかりませんでした', icon: 'bi-question-circle', className: 'suggest-muted' }], GEOCODE_CREDIT);
+        return;
+      }
+      render(
+        found.map(p => ({ label: p.label, sub: p.area, icon: 'bi-geo-alt', pick: () => choose(p) })),
+        GEOCODE_CREDIT,
+      );
+    } catch {
+      if (my === seq) render([{ label: '地名検索につながりませんでした', icon: 'bi-exclamation-circle', className: 'suggest-muted' }]);
+    }
+  };
+
+  const geocodeItem = (text: string): SuggestItem => ({
+    label: `「${text}」を地名・住所で探す`,
+    icon: 'bi-search',
+    className: 'suggest-action',
+    keepOpen: true,
+    pick: geocode,
+  });
+
   const update = async () => {
     const text = input.value.trim();
     const my = ++seq;
-    if (!text) return render(kind === 'origin' ? [hereItem] : []);
+    const head = kind === 'origin' ? [hereItem] : [];
+    if (!text) return render(head);
+    let stops: SuggestItem[] = [];
     try {
-      const stops = await searchStops(text);
-      if (my !== seq) return; // 打っている途中の古い結果は捨てる
-      const items = stops.map(p => ({
-        label: p.label,
-        pick: () => {
-          places[kind] = p;
-          input.value = p.label;
-        },
-      }));
-      render(kind === 'origin' ? [hereItem, ...items] : items);
+      stops = (await searchStops(text)).map(p => ({ label: p.label, sub: 'バス停', icon: 'bi-signpost-2', pick: () => choose(p) }));
     } catch {
-      render(kind === 'origin' ? [hereItem] : []);
+      // OTPにつながらなくても、地名検索はできるようにしておく
     }
+    if (my !== seq) return; // 打っている途中の古い結果は捨てる
+    render([...head, geocodeItem(text), ...stops]);
   };
 
   input.addEventListener('input', () => {
     places[kind] = null; // 打ち直したら、候補から選び直すまで未確定
     clearTimeout(timer);
     timer = window.setTimeout(update, 250);
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      clearTimeout(timer);
+      geocode();
+    }
   });
   input.addEventListener('focus', () => {
     input.select();
@@ -154,15 +215,21 @@ function initPlaceInput(kind: 'origin' | 'dest'): void {
   input.addEventListener('blur', () => setTimeout(close, 150));
 }
 
-/** 候補から選ばずに検索したときは、名前でいちばん近いバス停を使う */
+/**
+ * 候補から選ばずに検索したときの決め方：
+ *   1. 名前がぴったり同じバス停 → 2. 地名・住所の1件目 → 3. バス停の1件目
+ */
 async function resolvePlace(kind: 'origin' | 'dest'): Promise<Place> {
   const known = places[kind];
   if (known) return known;
   const input = $<HTMLInputElement>(kind === 'origin' ? 'input-origin' : 'input-dest');
   const text = input.value.trim();
   if (text === '現在地') return currentPosition();
-  const found = (await searchStops(text))[0];
-  if (!found) throw new OtpError(`「${text}」というバス停が見つかりませんでした。`);
+  const stops = await searchStops(text).catch(() => [] as Place[]);
+  let found: Place | undefined = stops.find(s => s.label === text);
+  if (!found) found = (await searchPlaces(text).catch(() => []))[0];
+  if (!found) found = stops[0];
+  if (!found) throw new OtpError(`「${text}」が見つかりませんでした。候補から選んでください。`);
   places[kind] = found;
   input.value = found.label;
   return found;
@@ -210,19 +277,96 @@ function fastestRoute(): RouteView {
   return routes.find(r => r.isFastest) ?? routes[0];
 }
 
+function applyRelativeLabelsByDeviation(list: RouteView[]): void {
+  if (list.length === 0) return;
+  const keys: BurdenKey[] = ['sickness', 'crowding', 'slope'];
+  for (const key of keys) {
+    const entries = list
+      .map((r, idx) => ({ idx, v: r.burdens[key].otpScore }))
+      .filter((x): x is { idx: number; v: number } => typeof x.v === 'number' && Number.isFinite(x.v));
+    if (entries.length < 2) continue;
+    const mean = entries.reduce((acc, x) => acc + x.v, 0) / entries.length;
+    const variance = entries.reduce((acc, x) => acc + (x.v - mean) ** 2, 0) / entries.length;
+    const sd = Math.sqrt(variance);
+    if (sd < 1e-9) {
+      for (const { idx } of entries) {
+        list[idx].burdens[key].label = 'ふつう';
+        list[idx].burdens[key].level = 'mid';
+      }
+      continue;
+    }
+    for (const { idx, v } of entries) {
+      const z = (v - mean) / sd;
+      if (z <= -0.5) {
+        list[idx].burdens[key].label = '少なめ';
+        list[idx].burdens[key].level = 'good';
+      } else if (z >= 0.5) {
+        list[idx].burdens[key].label = '多め';
+        list[idx].burdens[key].level = 'bad';
+      } else {
+        list[idx].burdens[key].label = 'ふつう';
+        list[idx].burdens[key].level = 'mid';
+      }
+    }
+  }
+}
+
+const arrivalOf = (r: RouteView): number =>
+  typeof r.endTime === 'number' && Number.isFinite(r.endTime) ? r.endTime : Number.POSITIVE_INFINITY;
+
 function sortRoutesByPrefs(): void {
   const activeKeys = (Object.keys(prefs) as BurdenKey[]).filter(k => prefs[k]);
   if (activeKeys.length === 0) {
-    routes.sort((a, b) => a.duration - b.duration || (a.fare ?? Infinity) - (b.fare ?? Infinity));
+    routes.sort((a, b) => arrivalOf(a) - arrivalOf(b) || (a.fare ?? Infinity) - (b.fare ?? Infinity));
     return;
   }
-  const scoreOf = (r: RouteView) =>
-    activeKeys.reduce((sum, k) => sum + r.burdens[k].score, 0);
+
+  const rankMaps = new Map<BurdenKey, Map<RouteView, number>>();
+  const missingRank = routes.length + 1;
+
+  for (const key of activeKeys) {
+    const withScore = routes
+      .map(r => ({ r, v: r.burdens[key].otpScore }))
+      .filter((x): x is { r: RouteView; v: number } => typeof x.v === 'number' && Number.isFinite(x.v))
+      .sort((a, b) => a.v - b.v || arrivalOf(a.r) - arrivalOf(b.r));
+
+    const map = new Map<RouteView, number>();
+    let currentRank = 1;
+    for (let i = 0; i < withScore.length; i++) {
+      if (i > 0 && Math.abs(withScore[i].v - withScore[i - 1].v) > 1e-9) {
+        currentRank = i + 1;
+      }
+      map.set(withScore[i].r, currentRank);
+    }
+    rankMaps.set(key, map);
+  }
+
+  const rankSumOf = (r: RouteView) =>
+    activeKeys.reduce((sum, key) => sum + (rankMaps.get(key)?.get(r) ?? missingRank), 0);
+
   routes.sort((a, b) =>
-    scoreOf(a) - scoreOf(b) ||
+    rankSumOf(a) - rankSumOf(b) ||
+    arrivalOf(a) - arrivalOf(b) ||
     a.generalizedCost - b.generalizedCost ||
-    a.duration - b.duration,
+    (a.fare ?? Infinity) - (b.fare ?? Infinity),
   );
+}
+
+function renderDetailBurdensHtml(route: RouteView): string {
+  const b = route.burdens;
+  const items = [
+    { key: 'sickness' as const, short: '酔い', b: b.sickness },
+    { key: 'crowding' as const, short: '混雑', b: b.crowding },
+    { key: 'slope' as const, short: '坂', b: b.slope },
+  ];
+  return `<div class="detail-burdens">${items.map(m => {
+    const offClass = prefs[m.key] ? '' : ' is-weight-off';
+    if (m.b.level === 'none') {
+      return `<div class="detail-burden-chip level-none${offClass}">${m.short}<br>—<br>—</div>`;
+    }
+    const scoreText = formatOtpScoreText(m.b.otpScore);
+    return `<div class="detail-burden-chip level-${m.b.level}${offClass}">${m.short}<br>${m.b.label}<br>（${scoreText}）</div>`;
+  }).join('')}</div>`;
 }
 
 function renderResults(): void {
@@ -264,15 +408,19 @@ function renderResults(): void {
           </div>
           ${diffHtml(route, fastest)}
         </div>
+
         <div class="visual-metrics-grid">
           ${[
-            { title: '揺れ・酔い', b: b.sickness, fn: renderBusShakePictoSvg },
-            { title: '混雑度', b: b.crowding, fn: renderCrowdingPictoSvg },
-            { title: '坂の急さ', b: b.slope, fn: renderSlopeClimberPictoSvg },
-          ].map(m => m.b.level === 'none'
-            ? `<div class="v-metric-box level-none"><div class="v-metric-header">${m.title}</div><div class="v-metric-graphic"><span class="v-metric-none-dash">—</span></div><div class="v-metric-label">${m.b.label}</div></div>`
-            : `<div class="v-metric-box level-${m.b.level}"><div class="v-metric-header">${m.title}</div><div class="v-metric-graphic">${m.fn(m.b.level)}</div><div class="v-metric-label">${m.b.label}</div></div>`
-          ).join('')}
+            { key: 'sickness' as const, title: '揺れ・酔い', b: b.sickness, fn: renderBusShakePictoSvg },
+            { key: 'crowding' as const, title: '混雑度', b: b.crowding, fn: renderCrowdingPictoSvg },
+            { key: 'slope' as const, title: '坂の急さ', b: b.slope, fn: renderSlopeClimberPictoSvg },
+          ].map(m => {
+            const scoreText = formatOtpScoreText(m.b.otpScore);
+            const offClass = prefs[m.key] ? '' : ' is-weight-off';
+            return m.b.level === 'none'
+              ? `<div class="v-metric-box level-none${offClass}"><div class="v-metric-header">${m.title}</div><div class="v-metric-graphic"><span class="v-metric-none-dash">—</span></div><div class="v-metric-label">${m.b.label} <span class="v-metric-score">（${scoreText}）</span></div></div>`
+              : `<div class="v-metric-box level-${m.b.level}${offClass}"><div class="v-metric-header">${m.title}</div><div class="v-metric-graphic">${m.fn(m.b.level)}</div><div class="v-metric-label">${m.b.label} <span class="v-metric-score">（${scoreText}）</span></div></div>`;
+          }).join('')}
         </div>
         <div class="reason-line"><i class="bi bi-info-circle picto"></i><span>${escapeHtml(route.reason)}</span></div>
       </div>
@@ -283,11 +431,16 @@ function renderResults(): void {
   });
 }
 
+function formatOtpScoreText(score: number | null | undefined): string {
+  if (typeof score !== 'number' || !Number.isFinite(score)) return '—';
+  return score.toFixed(2);
+}
+
 function renderFootnote(): void {
   const provisional = routes.some(r => Object.values(r.burdens).some(b => b.provisional));
   const fnEl = $('results-footnote');
   fnEl.textContent = provisional
-    ? '時刻と運賃は時刻表から計算しています。酔い・混雑・坂の表示は、いまは仮の値です。'
+    ? '時刻と運賃は時刻表から計算しています。酔い・坂の算出は一部暫定で、経路や条件により数値が欠損（—）する場合があります。'
     : '時刻と運賃は時刻表から計算しています。';
   fnEl.hidden = !routes.length;
   const crEl = document.getElementById('results-credits');
@@ -301,9 +454,15 @@ async function runSearch(): Promise<void> {
   try {
     const [from, to] = await Promise.all([resolvePlace('origin'), resolvePlace('dest')]);
     $('results-title').textContent = `${from.label} → ${to.label}`;
-    const weights = { sickness: prefs.sickness ? 1 : 0, crowding: prefs.crowding ? 1 : 0, slope: prefs.slope ? 1 : 0 };
-    const its = await plan({ from, to, ...departure(), weights });
+    const baseWeights = { sickness: prefs.sickness ? 1 : 0, crowding: prefs.crowding ? 0.02 : 0 };
+    let its;
+    if (prefs.slope) {
+      its = await plan({ from, to, ...departure(), weights: { ...baseWeights, slope: 1.0 } });
+    } else {
+      its = await plan({ from, to, ...departure(), weights: { ...baseWeights, slope: 0 } });
+    }
     routes = toRouteViews(its, to.label);
+    applyRelativeLabelsByDeviation(routes);
     $('results-subtitle').textContent = `${timeLabel()}・候補${routes.length}件`;
     renderResults();
     renderFootnote();
@@ -369,12 +528,17 @@ function openDetail(route: RouteView): void {
     `${route.reason}。`;
 
   $('detail-content').innerHTML = `
-    <div class="detail-metrics-header">
-      <span class="duration-big" style="font-size:30px;">${route.duration}分</span>
-      <span class="fare-text" style="font-size:17px;">${fareText(route.fare)}</span>
-      ${diffHtml(route, fastest)}
+    <div class="detail-summary-row">
+      <div class="detail-summary-main">
+        <div class="detail-metrics-header">
+          <span class="duration-big" style="font-size:30px;">${route.duration}分</span>
+          <span class="fare-text" style="font-size:17px;">${fareText(route.fare)}</span>
+        </div>
+        <div style="font-size:15.5px; color:var(--text-sub);">${route.timeRange.replace('→', '出発 →')} 到着</div>
+        <div class="detail-diff-line">${diffHtml(route, fastest)}</div>
+      </div>
+      ${renderDetailBurdensHtml(route)}
     </div>
-    <div style="font-size:15.5px; color:var(--text-sub);">${route.timeRange.replace('→', '出発 →')} 到着</div>
     <div class="c-timeline">${steps}</div>
     <div class="summary-box"><i class="bi bi-lightbulb-fill picto" style="color:var(--primary); font-size:17px; margin-top:2px;"></i><span>${escapeHtml(summary)}</span></div>
   `;
