@@ -374,6 +374,14 @@ function applyRelativeLabelsByDeviation(list: RouteView[]): void {
 const arrivalOf = (r: RouteView): number =>
   typeof r.endTime === 'number' && Number.isFinite(r.endTime) ? r.endTime : Number.POSITIVE_INFINITY;
 
+function slopeSortValue(r: RouteView): number {
+  if (typeof r.elevationGained === 'number' && Number.isFinite(r.elevationGained)) {
+    return r.elevationGained;
+  }
+  const s = r.burdens.slope.otpScore;
+  return typeof s === 'number' && Number.isFinite(s) ? s : Number.POSITIVE_INFINITY;
+}
+
 function sortRoutesByPrefs(): void {
   const activeKeys = (Object.keys(filterPrefs) as BurdenKey[]).filter(k => filterPrefs[k]);
   if (activeKeys.length === 0) {
@@ -386,7 +394,10 @@ function sortRoutesByPrefs(): void {
 
   for (const key of activeKeys) {
     const withScore = routes
-      .map(r => ({ r, v: r.burdens[key].otpScore }))
+      .map(r => ({
+        r,
+        v: key === 'slope' ? slopeSortValue(r) : r.burdens[key].otpScore,
+      }))
       .filter((x): x is { r: RouteView; v: number } => typeof x.v === 'number' && Number.isFinite(x.v))
       .sort((a, b) => a.v - b.v || arrivalOf(a.r) - arrivalOf(b.r));
 
@@ -425,7 +436,7 @@ function renderDetailBurdensHtml(route: RouteView): string {
     if (m.b.level === 'none') {
       return `<div class="detail-burden-chip level-none${offClass}">${m.short}<br>—<br>—</div>`;
     }
-    const scoreText = formatOtpScoreText(m.b.otpScore);
+    const scoreText = m.key === 'slope' ? formatSlopeParensText(currentDetailRoute, m.b.otpScore) : formatOtpScoreText(m.b.otpScore);
     return `<div class="detail-burden-chip level-${m.b.level}${offClass}">${m.short}<br>${m.b.label}<br>（${scoreText}）</div>`;
   }).join('')}</div>`;
 }
@@ -476,7 +487,7 @@ function renderResults(): void {
             { key: 'crowding' as const, title: '混雑度', b: b.crowding, fn: renderCrowdingPictoSvg },
             { key: 'slope' as const, title: '坂の急さ', b: b.slope, fn: renderSlopeClimberPictoSvg },
           ].map(m => {
-            const scoreText = formatOtpScoreText(m.b.otpScore);
+            const scoreText = m.key === 'slope' ? formatSlopeParensText(route, m.b.otpScore) : formatOtpScoreText(m.b.otpScore);
             const offClass = filterPrefs[m.key] ? '' : ' is-weight-off';
             return m.b.level === 'none'
               ? `<div class="v-metric-box level-none${offClass}"><div class="v-metric-header">${m.title}</div><div class="v-metric-graphic"><span class="v-metric-none-dash">—</span></div>${devMode ? `<div class="v-metric-label"><span class="v-metric-score">（${scoreText}）</span></div>` : ''}</div>`
@@ -490,6 +501,14 @@ function renderResults(): void {
     card.addEventListener('click', () => openDetail(route));
     list.appendChild(card);
   });
+}
+
+function formatSlopeParensText(route: RouteView | null | undefined, fallbackScore: number | null | undefined): string {
+  const gain = route?.elevationGained;
+  if (typeof gain === 'number' && Number.isFinite(gain)) {
+    return `↑${Math.round(gain)}m`;
+  }
+  return formatOtpScoreText(fallbackScore);
 }
 
 function formatOtpScoreText(score: number | null | undefined): string {
@@ -520,7 +539,7 @@ async function runSearch(): Promise<void> {
     const baseWeights = { sickness: prefs.sickness ? 1.5 : 0, crowding: prefs.crowding ? 0.1 : 0 };
     let its;
     if (prefs.slope) {
-      its = await plan({ from, to, ...getDeparture(), weights: { ...baseWeights, slope: 5.0 } });
+      its = await plan({ from, to, ...getDeparture(), weights: { ...baseWeights, slope: 8.0 } });
     } else {
       its = await plan({ from, to, ...getDeparture(), weights: { ...baseWeights, slope: 0 } });
     }

@@ -23,7 +23,8 @@ export interface OtpLeg {
   startTime: number; // ミリ秒
   endTime: number; // ミリ秒
   duration: number; // 秒
-  distance: number; // メートル
+  distance: number;
+  slopeScore?: number | null; // メートル
   headsign: string | null;
   from: OtpPlace;
   to: OtpPlace;

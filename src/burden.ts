@@ -84,12 +84,29 @@ export function slopeBurden(it: OtpItinerary): Burden {
   return make(byThreshold(walkMeters, 800, 1800), true);
 }
 
+function sumWalkLegSlopeScore(it: OtpItinerary): number | null {
+  if (!Array.isArray(it.legs) || it.legs.length === 0) {
+    return null;
+  }
+  let sum = 0;
+  let hasScore = false;
+  for (const leg of it.legs) {
+    if (leg.transitLeg) continue;
+    const s = (leg as { slopeScore?: number | null }).slopeScore;
+    if (typeof s === "number" && Number.isFinite(s)) {
+      sum += s;
+      hasScore = true;
+    }
+  }
+  return hasScore ? sum : null;
+}
+
 export function burdensOf(it: OtpItinerary): Record<BurdenKey, Burden> {
   const sickness = sicknessBurden(it);
   const crowding = crowdingBurden(it);
   const slope = slopeBurden(it);
   sickness.otpScore = it.sicknessScore ?? null;
   crowding.otpScore = it.crowdingScore ?? null;
-  slope.otpScore = it.slopeScore ?? null;
+  slope.otpScore = sumWalkLegSlopeScore(it) ?? it.slopeScore ?? null;
   return { sickness, crowding, slope };
 }
