@@ -96,3 +96,11 @@ export function renderBusShakePictoSvg(level: Level, isLarge = false): string {
 }
 
 /* 検索画面のピクトグラムをB案・C案ともに坂を登る人で統一 */
+
+/** 横から見たバスのピクトグラム（一覧・詳細の移動アイコン用） */
+export function renderSideBusPictoSvg(className = ''): string {
+  const cls = className ? ` class="${className}"` : '';
+  return `<svg${cls} viewBox="0 0 26 24" width="1.15em" height="1em" fill="currentColor" aria-hidden="true" style="display:inline-block;vertical-align:-0.14em;">
+    <path d="M3 5C1.9 5 1 5.9 1 7v8c0 .95.67 1.74 1.56 1.94A2.5 2.5 0 0 0 5 19a2.5 2.5 0 0 0 2.45-2h10.1a2.5 2.5 0 0 0 2.45 2 2.5 2.5 0 0 0 2.44-2.06C23.33 16.74 24 15.95 24 15V7.5C24 6.12 22.88 5 21.5 5H3zm0 2h4v4.5H3V7zm5.5 0h5v4.5h-5V7zm6.5 0h4v4.5h-4V7zm5.5 0h1c.28 0 .5.22.5.5v4h-1.5V7zM5 15.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6zm15 0a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6z"/>
+  </svg>`;
+}
