@@ -6,6 +6,16 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>着いたとき、まだ元気 - 負担の少ないルート案内</title>
+  <link rel="stylesheet" href="/src/app.css" />
+  <style>
+    /* リロード直後のFOUC（未スタイル表示）完全防止 */
+    body { margin: 0; background: #F8FAFC; }
+    .screen:not(.active), .toast:not(.show), .time-picker-sheet:not(.open), .fixed-bottom-bar:not(.visible) {
+      display: none !important;
+    }
+    .picto-slot { min-height: 27px; display: flex; align-items: center; justify-content: center; }
+    [hidden] { display: none !important; }
+  </style>
 </head>
 
 <body class="theme-c">
@@ -18,8 +28,13 @@
     <!-- ================= 画面1：検索画面（C案） ================= -->
     <section id="screen-search" class="screen active">
       <div class="hero-area">
-        <div class="tagline">着いたとき、まだ元気</div>
-        <h1 class="page-title">どこへ行きますか？</h1>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+          <div>
+            <div class="tagline">着いたとき、まだ元気</div>
+            <h1 class="page-title">どこへ行きますか？</h1>
+          </div>
+          <label class="dev-toggle" title="開発者モードの切り替え"><input type="checkbox" data-dev-toggle /><span class="dev-toggle-track" aria-hidden="true"></span><span class="dev-toggle-text">開発者</span></label>
+        </div>
       </div>
 
       <div class="card-box">
@@ -60,7 +75,7 @@
             <div class="checkbox-ui">✓</div>
             <div id="search-picto-sickness" class="picto pref-picto-box"></div>
             <div>
-              <div class="check-text-title">酔いたくない</div>
+              <div class="check-text-title">揺れ・酔い</div>
               <div class="check-text-sub">カーブや揺れの少ない車両・バスを選ぶ</div>
             </div>
           </div>
@@ -69,7 +84,7 @@
             <div class="checkbox-ui">✓</div>
             <div id="search-picto-crowding" class="picto pref-picto-box"></div>
             <div>
-              <div class="check-text-title">混雑を避けたい</div>
+              <div class="check-text-title">混雑度</div>
               <div class="check-text-sub">混雑の少ない路線や乗り換えを選ぶ</div>
             </div>
           </div>
@@ -78,7 +93,7 @@
             <div class="checkbox-ui">✓</div>
             <div id="search-picto-slope" class="picto pref-picto-box"></div>
             <div>
-              <div class="check-text-title">坂を避けたい</div>
+              <div class="check-text-title">坂の急さ</div>
               <div class="check-text-sub">上り坂や階段の少ない道を選ぶ</div>
             </div>
           </div>
@@ -94,35 +109,43 @@
     </section>
 
     <!-- ================= 画面2：ルート選択画面（B案） ================= -->
-    <section id="screen-results" class="screen">
+    <section id="screen-results" class="screen" hidden>
       <div class="header">
-        <div class="header-top-row">
+        <div class="header-top-row" style="justify-content:space-between;gap:8px;">
           <button id="btn-back-search" class="back-btn" aria-label="戻る">‹</button>
-          <div style="min-width: 0;">
+          <div style="min-width: 0; flex: 1; text-align: left;">
             <div id="results-title"
               style="font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
             </div>
             <div id="results-subtitle" style="font-size: 14px; color: var(--text-sub);"></div>
-          </div>
+          </div><label class="dev-toggle" title="開発者モードの切り替え"><input type="checkbox" data-dev-toggle /><span class="dev-toggle-track" aria-hidden="true"></span><span class="dev-toggle-text">開発者</span></label>
         </div>
 
         <div class="filter-bar">
-          <span class="filter-label">並び順：</span>
+          <span class="filter-label"><svg class="sort-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h5"/><path d="M3 12h8"/><path d="M3 18h11"/><path d="M18 5v14"/><path d="M15 16l3 3 3-3"/></svg><span>表示順</span></span>
           <div class="filter-pills-group">
-            <button id="pill-sickness" class="filter-pill" data-pref="sickness">酔いたくない</button>
-            <button id="pill-crowding" class="filter-pill" data-pref="crowding">混雑を避けたい</button>
-            <button id="pill-slope" class="filter-pill" data-pref="slope">坂を避けたい</button>
+            <button id="pill-sickness" class="filter-pill" data-pref="sickness">揺れ・酔い</button>
+            <button id="pill-crowding" class="filter-pill" data-pref="crowding">混雑度</button>
+            <button id="pill-slope" class="filter-pill" data-pref="slope">坂の急さ</button>
           </div>
         </div>
       </div>
 
       <div id="route-list" class="route-list"></div>
 
-      <div id="results-footnote" class="footnote"></div>
+      <div id="results-footnote" class="footnote" hidden></div>
+      <footer id="results-credits" class="data-credits" aria-label="データ出典・クレジット" hidden>
+        <div>地図データ：&copy; OpenStreetMap contributors（周辺施設スコア枠組み・一部準備中）</div>
+        <div>公共交通データ：横浜市交通局 オープンデータをもとに作成（事業者が公式に保証するものではありません）</div>
+        <div>標高データ：国土地理院 基盤地図情報（数値標高モデル）</div>
+        <div>気象情報：気象庁 防災情報JSON（神奈川県・横浜／川崎エリア）</div>
+        <div>祝日データ：内閣府「国民の祝日」CSV</div>
+      </footer>
     </section>
 
     <!-- ================= 画面3：案内画面（C案） ================= -->
-    <section id="screen-detail" class="screen">
+    <section id="screen-detail" class="screen" hidden>
+      <div class="detail-dev-toggle-wrap"><label class="dev-toggle" title="開発者モードの切り替え"><input type="checkbox" data-dev-toggle /><span class="dev-toggle-track" aria-hidden="true"></span><span class="dev-toggle-text">開発者</span></label></div>
       <div id="map-viewport" class="map-mock">
         <div id="map" class="leaflet-map"></div>
 

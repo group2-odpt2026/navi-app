@@ -1617,3 +1617,9 @@
           overflow: auto;
           white-space: pre;
      }
+
+
+.v-metric-box.is-weight-off {
+  opacity: 0.48;
+  filter: grayscale(0.65);
+}

@@ -2,3 +2,14 @@ node_modules
 dist
 .env
 .env.local
+
+# OS / Data exclusions (BOX共有対象のためGitHub除外)
+.DS_Store
+*.pbf
+*.osm
+*.zip
+*.tif
+*.tiff
+*.obj
+*.log
+otp-sickness-data/
