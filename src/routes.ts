@@ -18,6 +18,7 @@ export interface RouteView {
   timeRange: string;
   generalizedCost: number;
   endTime: number;
+  elevationGained?: number;
   isFastest: boolean;
   burdens: Record<BurdenKey, Burden>;
   reason: string;
@@ -138,6 +139,7 @@ export function toRouteViews(its: OtpItinerary[], destLabel: string): RouteView[
     timeRange: `${hhmm(it.startTime)} <span class="time-arrow" aria-hidden="true">▶</span> ${hhmm(it.endTime)}`,
     generalizedCost: it.generalizedCost,
     endTime: it.endTime,
+    elevationGained: it.elevationGained,
     isFastest: false,
     burdens: burdensOf(it),
     reason: reasonOf(it),
